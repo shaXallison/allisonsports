@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TRAIN OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#09090f;--surface:#111118;--card:#17171f;--card2:#1f1f2e;--card3:#27273a;
+  --accent:#e8ff47;--accent2:#ff6b35;--accent3:#47c5ff;--text:#eff0fa;
+  --muted:#606080;--border:#25253a;--success:#47ffb0;--danger:#ff4757;
+  --chest:#ff6b35;--back:#47c5ff;--lower:#b447ff;--shoulder:#ffb347;
+  --arm:#ff47c5;--core:#47ffea;--glute:#ff47b4;--cardio:#47ffb0;--rest:#606080;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+.view{display:none;flex-direction:column;height:100%}
+.view.active{display:flex}
+.topbar{flex-shrink:0;background:rgba(9,9,15,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;z-index:50}
+.topbar-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;color:var(--accent)}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{background:none;border:1px solid var(--border);color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.icon-btn:active{background:var(--card2);color:var(--text)}
+.icon-btn.hi{border-color:rgba(232,255,71,.4);color:var(--accent)}
+.bottom-nav{flex-shrink:0;background:rgba(9,9,15,.97);backdrop-filter:blur(14px);border-top:1px solid var(--border);display:flex}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 12px;cursor:pointer;border:none;background:none;color:var(--muted);font-family:'Noto Sans TC',sans-serif;font-size:10px;gap:3px;transition:color .15s}
+.bnav-item .bicon{font-size:20px;line-height:1}
+.bnav-item.active{color:var(--accent)}
+.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.scroll-area::-webkit-scrollbar{width:2px}
+.scroll-area::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.pad{padding:14px 14px 30px}
+.day-tabs-wrap{flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border)}
+.day-tabs{display:flex;overflow-x:auto;gap:5px;padding:10px 12px;scrollbar-width:none}
+.day-tabs::-webkit-scrollbar{display:none}
+.day-tab{flex-shrink:0;padding:5px 13px;border-radius:18px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-family:'Noto Sans TC',sans-serif;cursor:pointer;transition:all .2s;white-space:nowrap}
+.day-tab.active{background:var(--accent);border-color:var(--accent);color:#09090f;font-weight:700}
+.day-tab .dot{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.day-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.day-title-block{display:flex;flex-direction:column;gap:3px}
+.day-name{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:4px;line-height:1}
+.day-type-badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:1.5px;padding:3px 9px;border-radius:4px;text-transform:uppercase;width:fit-content}
+.progress-ring-wrap{position:relative;width:52px;height:52px}
+.progress-ring-wrap svg{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--border);stroke-width:3}
+.ring-fg{fill:none;stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset .4s}
+.ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.section-label{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin:18px 0 8px;display:flex;align-items:center;justify-content:space-between}
+.add-ex-btn{background:none;border:1px solid var(--border);color:var(--accent);font-size:11px;padding:3px 10px;border-radius:14px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;letter-spacing:0;text-transform:none;transition:all .2s;white-space:nowrap}
+.add-ex-btn:active{background:rgba(232,255,71,.1)}
+.exercise-card{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden;transition:border-color .2s}
+.exercise-card.active-ex{border-color:var(--accent)}
+.exercise-card.done-ex{opacity:.45}
+.ex-header{display:flex;align-items:center;padding:11px 12px;gap:9px;cursor:pointer}
+.ex-num{font-family:'Bebas Neue',sans-serif;font-size:20px;line-height:1;color:var(--muted);width:22px;flex-shrink:0}
+.ex-info{flex:1;min-width:0}
+.ex-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.ex-sets-row{display:flex;gap:3px;align-items:center;flex-shrink:0}
+.set-dot{width:7px;height:7px;border-radius:2px;background:var(--border);transition:background .2s}
+.set-dot.done{background:var(--success)}
+.ex-del-btn{background:none;border:none;color:var(--muted);font-size:15px;padding:6px 2px;cursor:pointer;flex-shrink:0;transition:color .15s}
+.ex-del-btn:active{color:var(--danger)}
+.ex-body{padding:0 12px 12px;display:none}
+.ex-body.open{display:block}
+.sets-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sc-btn{background:var(--card2);border:1px solid var(--border);color:var(--text);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.sets-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}
+.set-card{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:7px 5px;text-align:center;position:relative}
+.set-card.done-set{background:rgba(71,255,176,.08);border-color:var(--success)}
+.set-label{font-size:10px;color:var(--muted)}
+.set-reps-inp{font-family:'Bebas Neue',sans-serif;font-size:18px;background:none;border:none;color:var(--text);width:100%;text-align:center;outline:none;padding:0}
+.set-weight-inp{font-size:10px;color:var(--accent3);background:none;border:none;width:100%;text-align:center;outline:none;padding:0}
+.done-icon{position:absolute;top:2px;right:3px;font-size:9px;color:var(--success)}
+.set-done-btn{margin-top:4px;width:100%;border-radius:5px;font-size:10px;padding:3px 0;cursor:pointer;font-family:inherit;border:1px solid var(--border);background:var(--card3);color:var(--muted)}
+.set-done-btn.is-done{background:rgba(71,255,176,.15);border-color:var(--success);color:var(--success)}
+.rest-row{display:flex;align-items:center;gap:8px;padding:9px 0 3px;border-top:1px solid var(--border)}
+.rest-label{font-size:11px;color:var(--muted);flex-shrink:0}
+.rest-slider{flex:1;-webkit-appearance:none;appearance:none;height:3px;background:var(--border);border-radius:2px;outline:none}
+.rest-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer}
+.rest-val{font-size:12px;font-weight:700;color:var(--accent);min-width:34px;text-align:right}
+.cardio-add-btn{width:100%;background:transparent;border:1px dashed var(--border);color:var(--cardio);font-family:'Noto Sans TC',sans-serif;font-size:13px;font-weight:500;padding:11px;border-radius:10px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px}
+.cardio-log-item{background:var(--card);border:1px solid rgba(71,255,176,.2);border-radius:10px;padding:11px 12px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+.cardio-icon{font-size:22px}
+.cardio-info{flex:1}
+.cardio-name{font-size:13px;font-weight:700;color:var(--cardio)}
+.cardio-stats{font-size:11px;color:var(--muted);margin-top:1px}
+.cardio-del{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:3px}
+.day-summary{margin-top:18px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.summ-item .val{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent)}
+.summ-item .lbl{font-size:10px;color:var(--muted)}
+.empty-day{text-align:center;padding:30px 16px;color:var(--muted);font-size:13px;line-height:1.8}
+.badge{display:inline-block;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:middle}
+
+/* MODALS */
+.modal-backdrop{display:none;position:fixed;inset:0;z-index:300;background:rgba(9,9,15,.88);align-items:flex-end;justify-content:center}
+.modal-backdrop.show{display:flex}
+.modal-sheet{background:var(--card);border:1px solid var(--border);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:88vh;display:flex;flex-direction:column}
+.modal-handle{width:36px;height:3px;background:var(--border);border-radius:2px;margin:12px auto 0;flex-shrink:0}
+.modal-head{padding:14px 18px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px}
+.modal-subtitle{font-size:11px;color:var(--muted);margin-top:2px}
+.modal-body{flex:1;overflow-y:auto;padding:14px 18px}
+.modal-body::-webkit-scrollbar{width:2px}
+.modal-footer{padding:12px 18px 28px;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:8px}
+.modal-btn{flex:1;padding:13px;border:none;border-radius:10px;font-family:'Noto Sans TC',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s}
+.modal-btn.confirm{background:var(--accent);color:#09090f}
+.modal-btn.cancel{background:var(--card2);color:var(--muted)}
+.modal-btn:active{transform:scale(.97)}
+.pick-tabs{display:flex;gap:6px;margin-bottom:12px}
+.pick-tab{flex:1;text-align:center;padding:7px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);font-family:'Noto Sans TC',sans-serif;font-size:12px;cursor:pointer;transition:all .15s}
+.pick-tab.active{background:var(--accent);border-color:var(--accent);color:#09090f;font-weight:700}
+.ex-search{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Noto Sans TC',sans-serif;font-size:14px;padding:9px 12px;outline:none;transition:border-color .2s;margin-bottom:10px}
+.ex-search:focus{border-color:var(--accent3)}
+.ex-search::placeholder{color:var(--muted)}
+.muscle-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.mchip{padding:4px 11px;border-radius:14px;border:1px solid var(--border);background:none;color:var(--muted);font-size:11px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:all .15s;white-space:nowrap}
+.ex-list-item{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;gap:10px}
+.ex-list-item:last-child{border-bottom:none}
+.eli-muscle{font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.5px;text-transform:uppercase;flex-shrink:0}
+.eli-name{flex:1;font-size:13px;font-weight:500}
+.eli-add{color:var(--accent);font-size:18px;flex-shrink:0}
+.eli-added{color:var(--success);font-size:14px;flex-shrink:0}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.form-field{display:flex;flex-direction:column;gap:4px}
+.form-field label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.form-field input,.form-field select{background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Noto Sans TC',sans-serif;font-size:14px;padding:9px 11px;outline:none;transition:border-color .2s;width:100%}
+.form-field input:focus,.form-field select:focus{border-color:var(--accent3)}
+.form-field input::placeholder{color:var(--muted);font-size:12px}
+.form-field select option{background:var(--card2)}
+.cardio-types{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:16px}
+.cardio-type-btn{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:9px 5px;text-align:center;cursor:pointer;transition:all .2s}
+.cardio-type-btn.selected{border-color:var(--cardio);background:rgba(71,255,176,.08)}
+.ctb-icon{font-size:20px;display:block;margin-bottom:3px}
+.ctb-lbl{font-size:10px;color:var(--muted)}
+
+/* TIMER */
+.timer-overlay{display:none;position:fixed;inset:0;z-index:400;background:rgba(9,9,15,.98);flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.timer-overlay.show{display:flex}
+.timer-msg{font-size:12px;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase}
+.timer-circle{position:relative;width:190px;height:190px}
+.timer-circle svg{transform:rotate(-90deg)}
+.t-bg{fill:none;stroke:var(--border);stroke-width:6}
+.t-fg{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .1s linear}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.timer-num .big{font-family:'Bebas Neue',sans-serif;font-size:68px;line-height:1;color:var(--accent)}
+.timer-num .sub{font-size:11px;color:var(--muted)}
+.timer-btns{display:flex;gap:10px}
+.t-btn{padding:11px 26px;border-radius:50px;border:none;font-family:'Noto Sans TC',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.t-btn.primary{background:var(--accent);color:#09090f}
+.t-btn.secondary{background:var(--card2);color:var(--text)}
+.t-btn:active{transform:scale(.95)}
+
+/* LOG */
+.log-date-group{margin-bottom:20px}
+.log-date-header{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;padding:6px 0;border-bottom:1px solid var(--border);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.log-entry{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:7px}
+.log-entry-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.log-entry-day{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px}
+.log-entry-type{font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:1px}
+.log-stats{display:flex;gap:14px}
+.log-stat{font-size:11px;color:var(--muted)}
+.log-stat span{color:var(--text);font-weight:600}
+.log-exercises{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px}
+.log-ex-tag{font-size:10px;background:var(--card2);border:1px solid var(--border);padding:2px 7px;border-radius:4px;color:var(--muted)}
+.log-empty{text-align:center;padding:50px 20px;color:var(--muted);font-size:13px;line-height:1.8}
+.log-del-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+.stat-card .sv{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--accent)}
+.stat-card .sl{font-size:11px;color:var(--muted);margin-top:2px}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:18px}
+.week-cell{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);border:1px solid var(--border);flex-direction:column;gap:1px}
+.week-cell.has-log{background:rgba(232,255,71,.1);border-color:var(--accent);color:var(--accent)}
+.week-cell.today{border-color:var(--accent3);color:var(--accent3)}
+@keyframes slideUp{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.slide-up{animation:slideUp .22s ease forwards}
+</style>
+</head>
+<body>
+
+<!-- TRAIN VIEW -->
+<div id="viewTrain" class="view active">
+  <div class="topbar">
+    <span class="topbar-title">⚡ TRAIN OS</span>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="openDaySettings()" title="當日設定">⚙️</button>
+      <button class="icon-btn hi" onclick="saveLog()" title="儲存今日紀錄">💾</button>
+    </div>
+  </div>
+  <div class="day-tabs-wrap"><div class="day-tabs" id="dayTabs"></div></div>
+  <div class="scroll-area"><div class="pad" id="mainContent"></div></div>
+</div>
+
+<!-- LOG VIEW -->
+<div id="viewLog" class="view">
+  <div class="topbar">
+    <span class="topbar-title">📋 訓練紀錄</span>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="clearAllLogs()">🗑️</button>
+    </div>
+  </div>
+  <div class="scroll-area"><div class="pad" id="logContent"></div></div>
+</div>
+
+<!-- STATS VIEW -->
+<div id="viewStats" class="view">
+  <div class="topbar"><span class="topbar-title">📊 統計總覽</span></div>
+  <div class="scroll-area"><div class="pad" id="statsContent"></div></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="bnav-item active" onclick="switchView('train')" id="bnav-train">
+    <span class="bicon">🏋️</span>訓練
+  </button>
+  <button class="bnav-item" onclick="switchView('log')" id="bnav-log">
+    <span class="bicon">📋</span>紀錄
+  </button>
+  <button class="bnav-item" onclick="switchView('stats')" id="bnav-stats">
+    <span class="bicon">📊</span>統計
+  </button>
+</div>
+
+<!-- TIMER -->
+<div class="timer-overlay" id="timerOverlay">
+  <div class="timer-msg">組間休息</div>
+  <div class="timer-circle">
+    <svg width="190" height="190" viewBox="0 0 190 190">
+      <circle class="t-bg" cx="95" cy="95" r="82"/>
+      <circle class="t-fg" id="timerRing" cx="95" cy="95" r="82" stroke="var(--accent)" stroke-dasharray="515.2" stroke-dashoffset="0"/>
+    </svg>
+    <div class="timer-num"><span class="big" id="timerCount">60</span><span class="sub">秒</span></div>
+  </div>
+  <div class="timer-btns">
+    <button class="t-btn secondary" onclick="skipTimer()">跳過</button>
+    <button class="t-btn primary" id="timerPauseBtn" onclick="toggleTimerPause()">暫停</button>
+  </div>
+</div>
+
+<!-- EXERCISE PICKER -->
+<div class="modal-backdrop" id="exPickerModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <div class="modal-title" style="color:var(--accent)">新增動作</div>
+      <div class="modal-subtitle">從動作庫選擇，或自訂新增</div>
+    </div>
+    <div class="modal-body">
+      <div class="pick-tabs">
+        <button class="pick-tab active" id="pickTabLib" onclick="switchPickTab('lib')">📚 動作庫 (60+)</button>
+        <button class="pick-tab" id="pickTabCustom" onclick="switchPickTab('custom')">✏️ 自訂動作</button>
+      </div>
+      <div id="pickLibPanel">
+        <input class="ex-search" id="exSearch" placeholder="搜尋動作名稱..." oninput="filterExList()">
+        <div class="muscle-chips" id="muscleChips"></div>
+        <div id="exListContainer"></div>
+      </div>
+      <div id="pickCustomPanel" style="display:none">
+        <div class="form-row">
+          <div class="form-field" style="grid-column:span 2">
+            <label>動作名稱</label>
+            <input id="customExName" placeholder="例：單腳深蹲">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field"><label>重量 kg (0=體重)</label><input type="number" id="customExWeight" placeholder="0" min="0"></div>
+          <div class="form-field"><label>每組次數</label><input type="number" id="customExReps" placeholder="10" min="1"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label>肌群</label>
+            <select id="customExMuscle">
+              <option value="chest">胸部</option><option value="back">背部</option>
+              <option value="lower">下肢</option><option value="glute">臀部</option>
+              <option value="shoulder">肩部</option><option value="arm">手臂</option>
+              <option value="core">核心</option>
+            </select>
+          </div>
+          <div class="form-field"><label>組數</label><input type="number" id="customExSets" placeholder="4" min="1" max="10"></div>
+        </div>
+        <button class="modal-btn confirm" onclick="addCustomEx()" style="width:100%;margin-top:6px">新增自訂動作</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CARDIO MODAL -->
+<div class="modal-backdrop" id="cardioModal">
+  <div class="modal-sheet" style="max-height:72vh">
+    <div class="modal-handle"></div>
+    <div class="modal-head"><div class="modal-title" style="color:var(--cardio)">新增有氧</div></div>
+    <div class="modal-body">
+      <div class="cardio-types" id="cardioTypes">
+        <div class="cardio-type-btn selected" data-type="跑步" data-icon="🏃" onclick="selCardio(this)"><span class="ctb-icon">🏃</span><span class="ctb-lbl">跑步</span></div>
+        <div class="cardio-type-btn" data-type="飛輪" data-icon="🚴" onclick="selCardio(this)"><span class="ctb-icon">🚴</span><span class="ctb-lbl">飛輪</span></div>
+        <div class="cardio-type-btn" data-type="跳床" data-icon="🤸" onclick="selCardio(this)"><span class="ctb-icon">🤸</span><span class="ctb-lbl">跳床</span></div>
+        <div class="cardio-type-btn" data-type="走路" data-icon="🚶" onclick="selCardio(this)"><span class="ctb-icon">🚶</span><span class="ctb-lbl">走路</span></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>時長 (分鐘)</label><input type="number" id="cardioMin" placeholder="30" min="1"></div>
+        <div class="form-field"><label>平均心率 (bpm)</label><input type="number" id="cardioHR" placeholder="135" min="40"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn cancel" onclick="closeModal('cardioModal')">取消</button>
+      <button class="modal-btn confirm" onclick="confirmCardio()">確認</button>
+    </div>
+  </div>
+</div>
+
+<!-- DAY SETTINGS -->
+<div class="modal-backdrop" id="daySettingsModal">
+  <div class="modal-sheet" style="max-height:60vh">
+    <div class="modal-handle"></div>
+    <div class="modal-head"><div class="modal-title">當日設定</div></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-field" style="grid-column:span 2"><label>訓練標題</label><input id="dayLabelInput" placeholder="胸部訓練"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field" style="grid-column:span 2">
+          <label>訓練類型</label>
+          <select id="dayTypeInput">
+            <option value="chest">胸部 🟠</option><option value="back">背部 🔵</option>
+            <option value="lower">下肢 🟣</option><option value="glute">臀部 🌸</option>
+            <option value="shoulder">肩部 🟡</option><option value="arm">手臂 🩷</option>
+            <option value="core">核心 🩵</option><option value="cardio">有氧 🟢</option>
+            <option value="rest">休息 ⚫</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn cancel" onclick="closeModal('daySettingsModal')">取消</button>
+      <button class="modal-btn confirm" onclick="saveDaySettings()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══ 60+ EXERCISE DATABASE ═══
+const EX_DB = [
+  // CHEST
+  {id:'c1',name:'平板槓鈴臥推',muscle:'chest',reps:8,weight:60},
+  {id:'c2',name:'上斜槓鈴臥推',muscle:'chest',reps:8,weight:50},
+  {id:'c3',name:'下斜槓鈴臥推',muscle:'chest',reps:8,weight:55},
+  {id:'c4',name:'上斜啞鈴臥推',muscle:'chest',reps:10,weight:22},
+  {id:'c5',name:'平板啞鈴臥推',muscle:'chest',reps:10,weight:24},
+  {id:'c6',name:'啞鈴飛鳥',muscle:'chest',reps:12,weight:14},
+  {id:'c7',name:'上斜啞鈴飛鳥',muscle:'chest',reps:12,weight:12},
+  {id:'c8',name:'蝴蝶機夾胸',muscle:'chest',reps:12,weight:40},
+  {id:'c9',name:'繩索下拉飛鳥',muscle:'chest',reps:12,weight:15},
+  {id:'c10',name:'雙槓撐體',muscle:'chest',reps:10,weight:0},
+  {id:'c11',name:'伏地挺身',muscle:'chest',reps:15,weight:0},
+  {id:'c12',name:'上斜伏地挺身',muscle:'chest',reps:15,weight:0},
+  // BACK
+  {id:'b1',name:'引體向上',muscle:'back',reps:8,weight:0},
+  {id:'b2',name:'槓鈴划船',muscle:'back',reps:8,weight:50},
+  {id:'b3',name:'坐姿繩索划船',muscle:'back',reps:10,weight:45},
+  {id:'b4',name:'高位下拉',muscle:'back',reps:12,weight:50},
+  {id:'b5',name:'單臂啞鈴划船',muscle:'back',reps:10,weight:24},
+  {id:'b6',name:'T-Bar划船',muscle:'back',reps:8,weight:40},
+  {id:'b7',name:'俯身啞鈴飛鳥',muscle:'back',reps:12,weight:10},
+  {id:'b8',name:'直臂下拉',muscle:'back',reps:12,weight:30},
+  {id:'b9',name:'反握高位下拉',muscle:'back',reps:10,weight:45},
+  {id:'b10',name:'羅馬尼亞硬舉',muscle:'back',reps:8,weight:60},
+  {id:'b11',name:'傳統硬舉',muscle:'back',reps:5,weight:80},
+  {id:'b12',name:'超人式背伸展',muscle:'back',reps:15,weight:0},
+  {id:'b13',name:'俯身划船',muscle:'back',reps:10,weight:40},
+  // LOWER
+  {id:'l1',name:'深蹲',muscle:'lower',reps:6,weight:80},
+  {id:'l2',name:'前蹲',muscle:'lower',reps:6,weight:60},
+  {id:'l3',name:'腿推機',muscle:'lower',reps:10,weight:120},
+  {id:'l4',name:'腿伸展',muscle:'lower',reps:12,weight:40},
+  {id:'l5',name:'腿彎舉',muscle:'lower',reps:12,weight:35},
+  {id:'l6',name:'站姿腿彎舉',muscle:'lower',reps:12,weight:20},
+  {id:'l7',name:'弓步蹲',muscle:'lower',reps:10,weight:20},
+  {id:'l8',name:'側弓步',muscle:'lower',reps:10,weight:0},
+  {id:'l9',name:'保加利亞分腿蹲',muscle:'lower',reps:10,weight:20},
+  {id:'l10',name:'站姿小腿上提',muscle:'lower',reps:15,weight:30},
+  {id:'l11',name:'坐姿小腿上提',muscle:'lower',reps:15,weight:40},
+  {id:'l12',name:'壺鈴擺盪',muscle:'lower',reps:15,weight:16},
+  {id:'l13',name:'相撲深蹲',muscle:'lower',reps:10,weight:60},
+  {id:'l14',name:'哈克深蹲',muscle:'lower',reps:10,weight:80},
+  // GLUTE
+  {id:'g1',name:'臀推 Hip Thrust',muscle:'glute',reps:10,weight:70},
+  {id:'g2',name:'單腳臀推',muscle:'glute',reps:10,weight:30},
+  {id:'g3',name:'蚌式開合',muscle:'glute',reps:15,weight:10},
+  {id:'g4',name:'跪姿後抬腿',muscle:'glute',reps:15,weight:8},
+  {id:'g5',name:'坐姿外展機',muscle:'glute',reps:15,weight:35},
+  {id:'g6',name:'站姿外展',muscle:'glute',reps:12,weight:10},
+  {id:'g7',name:'羅馬尼亞單腳硬舉',muscle:'glute',reps:10,weight:20},
+  {id:'g8',name:'臀部下沉 Hip Hinge',muscle:'glute',reps:12,weight:0},
+  {id:'g9',name:'驢子踢腿',muscle:'glute',reps:15,weight:8},
+  // SHOULDER
+  {id:'s1',name:'槓鈴肩推',muscle:'shoulder',reps:8,weight:40},
+  {id:'s2',name:'啞鈴肩推',muscle:'shoulder',reps:10,weight:16},
+  {id:'s3',name:'側平舉',muscle:'shoulder',reps:12,weight:8},
+  {id:'s4',name:'前平舉',muscle:'shoulder',reps:12,weight:8},
+  {id:'s5',name:'後飛鳥',muscle:'shoulder',reps:12,weight:8},
+  {id:'s6',name:'繩索側平舉',muscle:'shoulder',reps:12,weight:10},
+  {id:'s7',name:'繩索面拉',muscle:'shoulder',reps:15,weight:20},
+  {id:'s8',name:'Arnold Press',muscle:'shoulder',reps:10,weight:14},
+  {id:'s9',name:'聳肩',muscle:'shoulder',reps:15,weight:30},
+  {id:'s10',name:'坐姿啞鈴肩推',muscle:'shoulder',reps:10,weight:14},
+  // ARM
+  {id:'a1',name:'槓鈴彎舉',muscle:'arm',reps:10,weight:30},
+  {id:'a2',name:'啞鈴彎舉',muscle:'arm',reps:10,weight:14},
+  {id:'a3',name:'錘式彎舉',muscle:'arm',reps:10,weight:16},
+  {id:'a4',name:'牧師椅彎舉',muscle:'arm',reps:10,weight:25},
+  {id:'a5',name:'繩索彎舉',muscle:'arm',reps:12,weight:20},
+  {id:'a6',name:'窄握臥推',muscle:'arm',reps:10,weight:40},
+  {id:'a7',name:'滑輪下壓',muscle:'arm',reps:12,weight:25},
+  {id:'a8',name:'Skull Crusher',muscle:'arm',reps:10,weight:25},
+  {id:'a9',name:'過頭三頭伸展',muscle:'arm',reps:12,weight:15},
+  {id:'a10',name:'反握下拉',muscle:'arm',reps:12,weight:30},
+  {id:'a11',name:'集中彎舉',muscle:'arm',reps:12,weight:12},
+  // CORE
+  {id:'o1',name:'懸吊抬腿',muscle:'core',reps:12,weight:0},
+  {id:'o2',name:'捲腹',muscle:'core',reps:20,weight:0},
+  {id:'o3',name:'斜向捲腹',muscle:'core',reps:15,weight:0},
+  {id:'o4',name:'平板支撐（秒）',muscle:'core',reps:60,weight:0},
+  {id:'o5',name:'側平板支撐（秒）',muscle:'core',reps:40,weight:0},
+  {id:'o6',name:'死蟲式',muscle:'core',reps:12,weight:0},
+  {id:'o7',name:'繩索捲腹',muscle:'core',reps:15,weight:20},
+  {id:'o8',name:'俄羅斯轉體',muscle:'core',reps:20,weight:10},
+  {id:'o9',name:'腹輪',muscle:'core',reps:10,weight:0},
+  {id:'o10',name:'登山者式',muscle:'core',reps:20,weight:0},
+  {id:'o11',name:'V字捲腹',muscle:'core',reps:15,weight:0},
+];
+
+const MCOL = {
+  chest:'var(--chest)',back:'var(--back)',lower:'var(--lower)',
+  shoulder:'var(--shoulder)',arm:'var(--arm)',core:'var(--core)',glute:'var(--glute)'
+};
+const MZH = {chest:'胸部',back:'背部',lower:'下肢',shoulder:'肩部',arm:'手臂',core:'核心',glute:'臀部'};
+const TCOL = {...MCOL, cardio:'var(--cardio)', rest:'var(--rest)'};
+
+// ═══ DEFAULT WEEK ═══
+const DEFAULT_WEEK = [
+  {day:'一',name:'星期一',type:'chest',label:'胸部訓練',exercises:['c1','c4','c8','c9','c10'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
+  {day:'二',name:'星期二',type:'back',label:'背部訓練',exercises:['b1','b2','b3','b4','b5'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
+  {day:'三',name:'星期三',type:'cardio',label:'有氧恢復',exercises:[]},
+  {day:'四',name:'星期四',type:'lower',label:'下肢訓練',exercises:['l1','l10','l3','l4','l5'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
+  {day:'五',name:'星期五',type:'glute',label:'臀部訓練',exercises:['g1','g9','g3','g4','g5'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
+  {day:'六',name:'星期六',type:'cardio',label:'有氧訓練',exercises:[]},
+  {day:'日',name:'星期日',type:'rest',label:'休息',exercises:[]},
+];
+
+// ═══ PERSISTENCE ═══
+function loadWeekPlan() {
+  try{ const s=localStorage.getItem('trainOS_v2_plan'); if(s) return JSON.parse(s); }catch(e){}
+  return DEFAULT_WEEK.map(d=>({...d,exercises:d.exercises.map(e=>({...e}))}));
+}
+function saveWeekPlan(){ localStorage.setItem('trainOS_v2_plan',JSON.stringify(weekPlan)); }
+function loadLogs(){ try{ return JSON.parse(localStorage.getItem('trainOS_v2_logs')||'[]'); }catch(e){ return []; } }
+function saveLogs(l){ localStorage.setItem('trainOS_v2_logs',JSON.stringify(l)); }
+
+let weekPlan = loadWeekPlan();
+
+function mkSession(day){ return { sets: day.exercises.map(e=>({done:Array(4).fill(false),weight:e.weight,reps:e.reps,numSets:4,restSec:60})), cardio:[], openEx:-1 }; }
+let sessions = weekPlan.map(mkSession);
+
+function ensureSession(idx){
+  const d=weekPlan[idx], s=sessions[idx];
+  while(s.sets.length < d.exercises.length) s.sets.push({done:Array(4).fill(false),weight:d.exercises[s.sets.length].weight,reps:d.exercises[s.sets.length].reps,numSets:4,restSec:60});
+  s.sets.length = d.exercises.length;
+}
+
+let activeDayIdx = (()=>{ const d=new Date().getDay(); return d===0?6:d-1; })();
+let currentView = 'train';
+let timerInterval=null, timerTotal=60, timerRemain=60, timerPaused=false, timerCallback=null;
+let selCardioObj={type:'跑步',icon:'🏃'};
+let pickerFilter='', pickerMuscle='all';
+
+// ═══ VIEWS ═══
+function switchView(v){
+  currentView=v;
+  ['train','log','stats'].forEach(id=>{
+    const cap=id.charAt(0).toUpperCase()+id.slice(1);
+    document.getElementById('view'+cap).classList.toggle('active',id===v);
+    document.getElementById('bnav-'+id).classList.toggle('active',id===v);
+  });
+  if(v==='log') renderLog();
+  if(v==='stats') renderStats();
+}
+
+// ═══ TABS ═══
+function renderTabs(){
+  document.getElementById('dayTabs').innerHTML = weekPlan.map((d,i)=>`
+    <button class="day-tab ${i===activeDayIdx?'active':''}" onclick="switchDay(${i})">
+      <span class="dot" style="background:${TCOL[d.type]||'var(--muted)'}"></span>${d.day}
+    </button>`).join('');
+}
+function switchDay(idx){ activeDayIdx=idx; renderTabs(); renderDay(); }
+
+// ═══ RENDER DAY ═══
+function renderDay(){
+  const d=weekPlan[activeDayIdx], s=sessions[activeDayIdx];
+  ensureSession(activeDayIdx);
+  const tc=TCOL[d.type]||'var(--muted)';
+  const totalSets=d.exercises.reduce((a,_,ei)=>a+(s.sets[ei]?.numSets||4),0);
+  const doneSets=s.sets.reduce((a,es)=>a+es.done.filter(Boolean).length,0);
+  const pct=totalSets?Math.round(doneSets/totalSets*100):0;
+  const r=23, circ=2*Math.PI*r, off=circ-(pct/100)*circ;
+
+  let h=`<div class="day-header slide-up">
+    <div class="day-title-block">
+      <span class="day-name">${d.name}</span>
+      <span class="day-type-badge" style="background:${tc}20;color:${tc}">${d.label}</span>
+    </div>
+    <div class="progress-ring-wrap">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <circle class="ring-bg" cx="26" cy="26" r="${r}"/>
+        <circle class="ring-fg" cx="26" cy="26" r="${r}" stroke="${tc}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+      </svg>
+      <div class="ring-pct">${pct}%</div>
+    </div>
+  </div>`;
+
+  if(d.type!=='rest'){
+    h+=`<div class="section-label"><span>重量訓練</span><button class="add-ex-btn" onclick="openExPicker()">＋ 新增動作</button></div>`;
+    if(d.exercises.length===0) h+=`<div class="empty-day">尚無動作 💪<br>點上方「＋ 新增動作」開始安排</div>`;
+    d.exercises.forEach((ex,ei)=>{
+      const es=s.sets[ei]||{done:Array(4).fill(false),weight:ex.weight,reps:ex.reps,numSets:4,restSec:60};
+      const ns=es.numSets||4;
+      const allDone=es.done.slice(0,ns).every(Boolean);
+      const isOpen=s.openEx===ei;
+      const rm=Math.floor(es.restSec/60), rs=es.restSec%60;
+      const rd=rm>0?`${rm}m${rs>0?rs+'s':''}`:`${rs}s`;
+      const mc=MCOL[ex.muscle], mz=MZH[ex.muscle];
+      h+=`<div class="exercise-card ${allDone?'done-ex':''} ${isOpen?'active-ex':''}" id="ec${ei}">
+        <div class="ex-header" onclick="toggleEx(${ei})">
+          <span class="ex-num">${ei+1}</span>
+          <div class="ex-info">
+            <div class="ex-name">${ex.name}${mz?`<span class="badge" style="background:${mc}20;color:${mc}">${mz}</span>`:''}</div>
+            <div class="ex-sub">${es.weight>0?es.weight+' kg · ':''}${es.reps} 下 × ${ns} 組</div>
+          </div>
+          <div class="ex-sets-row">${Array.from({length:ns},(_,si)=>`<span class="set-dot ${es.done[si]?'done':''}"></span>`).join('')}</div>
+          <button class="ex-del-btn" onclick="event.stopPropagation();delEx(${ei})">✕</button>
+        </div>
+        ${isOpen?`<div class="ex-body open">
+          <div class="sets-header">
+            <span style="font-size:11px;color:var(--muted)">組數調整</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="sc-btn" onclick="chgSets(${ei},-1)">−</button>
+              <span style="font-size:12px;min-width:30px;text-align:center">${ns} 組</span>
+              <button class="sc-btn" onclick="chgSets(${ei},+1)">＋</button>
+            </div>
+          </div>
+          <div class="sets-grid">${Array.from({length:ns},(_,si)=>`
+            <div class="set-card ${es.done[si]?'done-set':''}">
+              <div class="set-label">第${si+1}組</div>
+              <input class="set-reps-inp" type="number" value="${es.reps}" onchange="updReps(${ei},this.value)" onclick="event.stopPropagation()">
+              <input class="set-weight-inp" type="number" value="${es.weight}" placeholder="${es.weight>0?es.weight+'kg':'體重'}" onchange="updWeight(${ei},this.value)" onclick="event.stopPropagation()">
+              ${es.done[si]?'<div class="done-icon">✓</div>':''}
+              <button class="set-done-btn ${es.done[si]?'is-done':''}" onclick="doneSet(${ei},${si})">${es.done[si]?'已完成':'完成'}</button>
+            </div>`).join('')}</div>
+          <div class="rest-row">
+            <span class="rest-label">⏱ 休息</span>
+            <input type="range" class="rest-slider" min="10" max="90" step="5" value="${es.restSec}" oninput="updRest(${ei},this.value)">
+            <span class="rest-val">${rd}</span>
+          </div>
+        </div>`:''}</div>`;
+    });
+  } else {
+    h+=`<div class="empty-day">🛌 今日休息<br>放鬆恢復，明天更強</div>`;
+  }
+
+  h+=`<div class="section-label"><span>有氧訓練</span></div>`;
+  s.cardio.forEach((c,ci)=>{
+    h+=`<div class="cardio-log-item slide-up">
+      <span class="cardio-icon">${c.icon}</span>
+      <div class="cardio-info">
+        <div class="cardio-name">${c.type}</div>
+        <div class="cardio-stats">${c.min?`⏱ ${c.min} 分鐘`:''}${c.hr?` ❤️ ${c.hr} bpm`:''}</div>
+      </div>
+      <button class="cardio-del" onclick="delCardio(${ci})">✕</button>
+    </div>`;
+  });
+  h+=`<button class="cardio-add-btn" onclick="openModal('cardioModal')">＋ 新增有氧訓練</button>`;
+
+  const totalMin=s.cardio.reduce((a,c)=>a+(parseInt(c.min)||0),0);
+  h+=`<div class="day-summary">
+    <div class="summ-item"><div class="val">${doneSets}<span style="font-size:14px;color:var(--muted)">/${totalSets||'—'}</span></div><div class="lbl">完成組數</div></div>
+    <div class="summ-item"><div class="val">${s.cardio.length}</div><div class="lbl">有氧項目</div></div>
+    <div class="summ-item"><div class="val">${totalMin||'—'}</div><div class="lbl">有氧(分)</div></div>
+  </div><div style="height:20px"></div>`;
+  document.getElementById('mainContent').innerHTML=h;
+}
+
+// ═══ EX ACTIONS ═══
+function toggleEx(ei){ const s=sessions[activeDayIdx]; s.openEx=s.openEx===ei?-1:ei; renderDay(); }
+function delEx(ei){ if(!confirm('刪除此動作？')) return; weekPlan[activeDayIdx].exercises.splice(ei,1); sessions[activeDayIdx].sets.splice(ei,1); sessions[activeDayIdx].openEx=-1; saveWeekPlan(); renderDay(); }
+function chgSets(ei,d){ const es=sessions[activeDayIdx].sets[ei]; es.numSets=Math.max(1,Math.min(10,(es.numSets||4)+d)); while(es.done.length<es.numSets) es.done.push(false); renderDay(); }
+function doneSet(ei,si){ const es=sessions[activeDayIdx].sets[ei]; es.done[si]=!es.done[si]; renderDay(); if(es.done[si]) setTimeout(()=>startTimer(es.restSec||60),40); }
+function updRest(ei,v){ sessions[activeDayIdx].sets[ei].restSec=parseInt(v); renderDay(); }
+function updReps(ei,v){ sessions[activeDayIdx].sets[ei].reps=parseInt(v)||1; }
+function updWeight(ei,v){ const w=parseFloat(v)||0; sessions[activeDayIdx].sets[ei].weight=w; weekPlan[activeDayIdx].exercises[ei].weight=w; saveWeekPlan(); }
+
+// ═══ EX PICKER ═══
+function openExPicker(){
+  pickerFilter=''; pickerMuscle='all';
+  document.getElementById('exSearch').value='';
+  switchPickTab('lib');
+  renderMuscleChips(); renderExList();
+  openModal('exPickerModal');
+}
+function switchPickTab(t){
+  document.getElementById('pickLibPanel').style.display=t==='lib'?'block':'none';
+  document.getElementById('pickCustomPanel').style.display=t==='custom'?'block':'none';
+  document.getElementById('pickTabLib').classList.toggle('active',t==='lib');
+  document.getElementById('pickTabCustom').classList.toggle('active',t==='custom');
+}
+function renderMuscleChips(){
+  const ms=[{k:'all',v:'全部'},{k:'chest',v:'胸部'},{k:'back',v:'背部'},{k:'lower',v:'下肢'},{k:'glute',v:'臀部'},{k:'shoulder',v:'肩部'},{k:'arm',v:'手臂'},{k:'core',v:'核心'}];
+  document.getElementById('muscleChips').innerHTML=ms.map(m=>{
+    const act=pickerMuscle===m.k;
+    const col=m.k!=='all'?MCOL[m.k]||'':'';
+    return `<button class="mchip ${act?'active':''}" style="${act&&col?`background:${col};border-color:${col};color:#09090f`:''}" onclick="setMuscle('${m.k}')">${m.v}</button>`;
+  }).join('');
+}
+function setMuscle(m){ pickerMuscle=m; renderMuscleChips(); renderExList(); }
+function filterExList(){ pickerFilter=document.getElementById('exSearch').value; renderExList(); }
+function renderExList(){
+  const cur=new Set(weekPlan[activeDayIdx].exercises.map(e=>e.name));
+  const list=EX_DB.filter(e=>(pickerMuscle==='all'||e.muscle===pickerMuscle)&&(!pickerFilter||e.name.includes(pickerFilter)));
+  document.getElementById('exListContainer').innerHTML=list.length===0
+    ?`<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">找不到動作</div>`
+    :list.map(e=>`<div class="ex-list-item" onclick="${cur.has(e.name)?'':("addFromDB('"+e.id+"')")}">
+      <span class="eli-muscle" style="background:${MCOL[e.muscle]||''}20;color:${MCOL[e.muscle]||''}">${MZH[e.muscle]||''}</span>
+      <span class="eli-name">${e.name}</span>
+      <span class="${cur.has(e.name)?'eli-added':'eli-add'}">${cur.has(e.name)?'✓':'＋'}</span>
+    </div>`).join('');
+}
+function addFromDB(id){
+  const ex=EX_DB.find(e=>e.id===id); if(!ex) return;
+  weekPlan[activeDayIdx].exercises.push({...ex});
+  sessions[activeDayIdx].sets.push({done:Array(4).fill(false),weight:ex.weight,reps:ex.reps,numSets:4,restSec:60});
+  saveWeekPlan(); renderExList(); renderDay();
+}
+function addCustomEx(){
+  const name=document.getElementById('customExName').value.trim();
+  if(!name){alert('請輸入動作名稱');return;}
+  const ns=parseInt(document.getElementById('customExSets').value)||4;
+  const ex={id:'cust_'+Date.now(),name,muscle:document.getElementById('customExMuscle').value,weight:parseFloat(document.getElementById('customExWeight').value)||0,reps:parseInt(document.getElementById('customExReps').value)||10};
+  weekPlan[activeDayIdx].exercises.push(ex);
+  sessions[activeDayIdx].sets.push({done:Array(ns).fill(false),weight:ex.weight,reps:ex.reps,numSets:ns,restSec:60});
+  saveWeekPlan(); closeModal('exPickerModal'); renderDay();
+}
+
+// ═══ DAY SETTINGS ═══
+function openDaySettings(){ const d=weekPlan[activeDayIdx]; document.getElementById('dayLabelInput').value=d.label; document.getElementById('dayTypeInput').value=d.type; openModal('daySettingsModal'); }
+function saveDaySettings(){ const d=weekPlan[activeDayIdx]; d.label=document.getElementById('dayLabelInput').value||d.label; d.type=document.getElementById('dayTypeInput').value; saveWeekPlan(); closeModal('daySettingsModal'); renderTabs(); renderDay(); }
+
+// ═══ CARDIO ═══
+function selCardio(el){ document.querySelectorAll('.cardio-type-btn').forEach(b=>b.classList.remove('selected')); el.classList.add('selected'); selCardioObj={type:el.dataset.type,icon:el.dataset.icon}; }
+function confirmCardio(){ const min=document.getElementById('cardioMin').value, hr=document.getElementById('cardioHR').value; sessions[activeDayIdx].cardio.push({type:selCardioObj.type,icon:selCardioObj.icon,min,hr}); closeModal('cardioModal'); renderDay(); }
+function delCardio(ci){ sessions[activeDayIdx].cardio.splice(ci,1); renderDay(); }
+
+// ═══ MODAL HELPERS ═══
+function openModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+['exPickerModal','cardioModal','daySettingsModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){ if(e.target===this) this.classList.remove('show'); });
+});
+
+// ═══ SAVE LOG ═══
+function saveLog(){
+  const d=weekPlan[activeDayIdx], s=sessions[activeDayIdx];
+  const totalSets=d.exercises.reduce((a,_,ei)=>a+(s.sets[ei]?.numSets||4),0);
+  const doneSets=s.sets.reduce((a,es)=>a+es.done.filter(Boolean).length,0);
+  const totalMin=s.cardio.reduce((a,c)=>a+(parseInt(c.min)||0),0);
+  const now=new Date();
+  const date=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const time=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const logs=loadLogs().filter(l=>!(l.date===date&&l.dayIdx===activeDayIdx));
+  logs.unshift({date,time,dayIdx:activeDayIdx,dayName:d.name,type:d.type,label:d.label,doneSets,totalSets,cardioMin:totalMin,cardio:[...s.cardio],exercises:d.exercises.map((ex,ei)=>({name:ex.name,weight:s.sets[ei]?.weight??ex.weight,reps:s.sets[ei]?.reps??ex.reps,done:s.sets[ei]?.done.filter(Boolean).length??0,total:s.sets[ei]?.numSets??4}))});
+  saveLogs(logs);
+  toast('已儲存今日訓練 ✓');
+}
+function toast(msg){
+  const t=document.createElement('div');
+  t.textContent=msg;
+  Object.assign(t.style,{position:'fixed',bottom:'85px',left:'50%',transform:'translateX(-50%)',background:'var(--success)',color:'#09090f',padding:'9px 20px',borderRadius:'20px',fontWeight:'700',fontSize:'13px',zIndex:'999',fontFamily:"'Noto Sans TC',sans-serif",whiteSpace:'nowrap',boxShadow:'0 4px 20px rgba(71,255,176,.3)',transition:'opacity .3s'});
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),300)},2000);
+}
+
+// ═══ LOG VIEW ═══
+function renderLog(){
+  const logs=loadLogs(), el=document.getElementById('logContent');
+  if(!logs.length){ el.innerHTML=`<div class="log-empty">📭 尚無訓練紀錄<br>完成訓練後點右上角 💾 儲存</div>`; return; }
+  const byDate={};
+  logs.forEach(l=>{ if(!byDate[l.date]) byDate[l.date]=[]; byDate[l.date].push(l); });
+  let h='';
+  Object.keys(byDate).sort((a,b)=>b.localeCompare(a)).forEach(date=>{
+    const [y,m,d]=date.split('-');
+    h+=`<div class="log-date-group"><div class="log-date-header"><span>${y}年${m}月${d}日</span></div>`;
+    byDate[date].forEach(log=>{
+      const tc=TCOL[log.type]||'var(--muted)';
+      h+=`<div class="log-entry">
+        <div class="log-entry-header">
+          <div><span class="log-entry-day">${log.dayName}</span> <span class="log-entry-type" style="background:${tc}20;color:${tc}">${log.label}</span></div>
+          <div style="display:flex;align-items:center;gap:5px">
+            <span style="font-size:10px;color:var(--muted)">${log.time||''}</span>
+            <button class="log-del-btn" onclick="delLog('${log.date}',${log.dayIdx})">🗑</button>
+          </div>
+        </div>
+        <div class="log-stats">
+          <div class="log-stat">完成 <span>${log.doneSets}/${log.totalSets}</span> 組</div>
+          ${log.cardioMin?`<div class="log-stat">有氧 <span>${log.cardioMin}</span> 分鐘</div>`:''}
+        </div>
+        ${log.exercises?.length?`<div class="log-exercises">${log.exercises.map(e=>`<span class="log-ex-tag">${e.name}${e.weight>0?' '+e.weight+'kg':''} ${e.done}/${e.total}組</span>`).join('')}</div>`:''}
+        ${log.cardio?.length?`<div class="log-exercises">${log.cardio.map(c=>`<span class="log-ex-tag">${c.icon}${c.type}${c.min?' '+c.min+'分':''}${c.hr?' ❤️'+c.hr:''}</span>`).join('')}</div>`:''}
+      </div>`;
+    });
+    h+='</div>';
+  });
+  el.innerHTML=h;
+}
+function delLog(date,dayIdx){ const l=loadLogs().filter(l=>!(l.date===date&&l.dayIdx===dayIdx)); saveLogs(l); renderLog(); }
+function clearAllLogs(){ if(confirm('確定清除全部紀錄？')){ saveLogs([]); renderLog(); } }
+
+// ═══ STATS ═══
+function renderStats(){
+  const logs=loadLogs(), el=document.getElementById('statsContent');
+  const total=logs.filter(l=>l.totalSets>0||l.cardio?.length).length;
+  const sets=logs.reduce((a,l)=>a+(l.doneSets||0),0);
+  const mins=logs.reduce((a,l)=>a+(l.cardioMin||0),0);
+  const streak=calcStreak(logs);
+  const today=new Date(), dow=today.getDay()===0?6:today.getDay()-1;
+  const ws=new Date(today); ws.setDate(today.getDate()-dow);
+  const wd=Array.from({length:7},(_,i)=>{ const d=new Date(ws); d.setDate(ws.getDate()+i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
+  const ld=new Set(logs.map(l=>l.date));
+  const dn=['一','二','三','四','五','六','日'];
+  const todayStr=wd[dow];
+  let h=`<div class="section-label" style="margin-top:0"><span>本週打卡</span></div>
+  <div class="week-grid">${wd.map((date,i)=>{const has=ld.has(date),isTd=date===todayStr;return `<div class="week-cell ${has?'has-log':''} ${isTd&&!has?'today':''}"><span style="font-size:8px">${dn[i]}</span><span>${has?'✓':isTd?'今':'·'}</span></div>`;}).join('')}</div>
+  <div class="section-label"><span>累計總覽</span></div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="sv">${total}</div><div class="sl">訓練次數</div></div>
+    <div class="stat-card"><div class="sv">${streak}<span style="font-size:16px"> 🔥</span></div><div class="sl">連續天數</div></div>
+    <div class="stat-card"><div class="sv">${sets}</div><div class="sl">完成組數</div></div>
+    <div class="stat-card"><div class="sv">${mins}</div><div class="sl">有氧分鐘</div></div>
+  </div>`;
+  if(logs.length){
+    h+=`<div class="section-label"><span>最近紀錄</span></div>`;
+    logs.slice(0,8).forEach(log=>{
+      const tc=TCOL[log.type]||'var(--muted)';
+      h+=`<div class="log-entry"><div class="log-entry-header"><span class="log-entry-day">${log.date.slice(5)} ${log.dayName}</span><span class="log-entry-type" style="background:${tc}20;color:${tc}">${log.label}</span></div><div class="log-stats"><div class="log-stat">組 <span>${log.doneSets}/${log.totalSets}</span></div>${log.cardioMin?`<div class="log-stat">有氧 <span>${log.cardioMin}分</span></div>`:''}</div></div>`;
+    });
+  }
+  h+='<div style="height:20px"></div>';
+  el.innerHTML=h;
+}
+function calcStreak(logs){
+  if(!logs.length) return 0;
+  const dates=[...new Set(logs.map(l=>l.date))].sort((a,b)=>b.localeCompare(a));
+  const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  let streak=0, cur=new Date();
+  for(let i=0;i<365;i++){
+    if(dates.includes(fmt(cur))) streak++;
+    else if(i>0) break;
+    cur.setDate(cur.getDate()-1);
+  }
+  return streak;
+}
+
+// ═══ TIMER ═══
+function startTimer(sec,cb){
+  timerTotal=sec; timerRemain=sec; timerPaused=false; timerCallback=cb;
+  document.getElementById('timerOverlay').classList.add('show');
+  document.getElementById('timerPauseBtn').textContent='暫停';
+  updateTimerUI(); clearInterval(timerInterval);
+  timerInterval=setInterval(tickTimer,1000);
+}
+function tickTimer(){
+  if(timerPaused) return;
+  timerRemain--;
+  updateTimerUI();
+  if(timerRemain<=0){ clearInterval(timerInterval); if(navigator.vibrate) navigator.vibrate([200,100,200]); setTimeout(()=>{ document.getElementById('timerOverlay').classList.remove('show'); if(timerCallback)timerCallback(); },600); }
+}
+function updateTimerUI(){
+  const circ=515.2, off=circ-(timerRemain/timerTotal)*circ;
+  document.getElementById('timerCount').textContent=timerRemain;
+  document.getElementById('timerRing').style.strokeDashoffset=off;
+  document.getElementById('timerRing').style.stroke=timerRemain<=5?'var(--danger)':timerRemain<=15?'var(--accent2)':'var(--accent)';
+}
+function toggleTimerPause(){ timerPaused=!timerPaused; document.getElementById('timerPauseBtn').textContent=timerPaused?'繼續':'暫停'; }
+function skipTimer(){ clearInterval(timerInterval); document.getElementById('timerOverlay').classList.remove('show'); if(timerCallback)timerCallback(); }
+
+// ═══ INIT ═══
+renderTabs(); renderDay();
+</script>
+</body>
+</html>
