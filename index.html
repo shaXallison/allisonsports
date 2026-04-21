@@ -12,19 +12,27 @@
   --muted:#606080;--border:#25253a;--success:#47ffb0;--danger:#ff4757;
   --chest:#ff6b35;--back:#47c5ff;--lower:#b447ff;--shoulder:#ffb347;
   --arm:#ff47c5;--core:#47ffea;--glute:#ff47b4;--cardio:#47ffb0;--rest:#606080;
+  --topbar-bg:rgba(9,9,15,.96);--bnav-bg:rgba(9,9,15,.97);
 }
+body.light{
+  --bg:#f5f5f0;--surface:#ebebе6;--card:#ffffff;--card2:#f0f0eb;--card3:#e8e8e3;
+  --accent:#4a6e00;--accent2:#c94e00;--accent3:#0068a0;--text:#18181e;
+  --muted:#80809a;--border:#d5d5c8;--success:#007a44;--danger:#c42030;
+  --topbar-bg:rgba(245,245,240,.96);--bnav-bg:rgba(245,245,240,.97);
+}
+.topbar-date{font-size:11px;color:var(--muted);letter-spacing:.5px;font-family:'Noto Sans TC',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
 body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
 .view{display:none;flex-direction:column;height:100%}
 .view.active{display:flex}
-.topbar{flex-shrink:0;background:rgba(9,9,15,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;z-index:50}
+.topbar{flex-shrink:0;background:var(--topbar-bg);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;z-index:50}
 .topbar-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;color:var(--accent)}
 .topbar-actions{display:flex;gap:8px;align-items:center}
 .icon-btn{background:none;border:1px solid var(--border);color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s}
 .icon-btn:active{background:var(--card2);color:var(--text)}
 .icon-btn.hi{border-color:rgba(232,255,71,.4);color:var(--accent)}
-.bottom-nav{flex-shrink:0;background:rgba(9,9,15,.97);backdrop-filter:blur(14px);border-top:1px solid var(--border);display:flex}
+.bottom-nav{flex-shrink:0;background:var(--bnav-bg);backdrop-filter:blur(14px);border-top:1px solid var(--border);display:flex}
 .bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 12px;cursor:pointer;border:none;background:none;color:var(--muted);font-family:'Noto Sans TC',sans-serif;font-size:10px;gap:3px;transition:color .15s}
 .bnav-item .bicon{font-size:20px;line-height:1}
 .bnav-item.active{color:var(--accent)}
@@ -138,6 +146,7 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text
 
 /* TIMER */
 .timer-overlay{display:none;position:fixed;inset:0;z-index:400;background:rgba(9,9,15,.98);flex-direction:column;align-items:center;justify-content:center;gap:18px}
+body.light .timer-overlay{background:rgba(245,245,240,.98)}
 .timer-overlay.show{display:flex}
 .timer-msg{font-size:12px;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase}
 .timer-circle{position:relative;width:190px;height:190px}
@@ -179,6 +188,16 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text
 .week-cell.today{border-color:var(--accent3);color:var(--accent3)}
 @keyframes slideUp{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
 .slide-up{animation:slideUp .22s ease forwards}
+
+/* MOTIVATION MODAL */
+.motiv-overlay{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:24px}
+.motiv-overlay.show{display:flex}
+.motiv-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px 24px 24px;max-width:360px;width:100%;text-align:center;position:relative}
+.motiv-emoji{font-size:48px;display:block;margin-bottom:14px;line-height:1}
+.motiv-quote{font-size:17px;font-weight:700;line-height:1.7;color:var(--text);margin-bottom:8px}
+.motiv-day{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+.motiv-close{width:100%;padding:13px;border:none;border-radius:12px;background:var(--accent);color:#09090f;font-family:'Noto Sans TC',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s}
+.motiv-close:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -186,8 +205,12 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text
 <!-- TRAIN VIEW -->
 <div id="viewTrain" class="view active">
   <div class="topbar">
-    <span class="topbar-title">⚡ TRAIN OS</span>
+    <div style="display:flex;flex-direction:column;gap:1px">
+      <span class="topbar-title">⚡ TRAIN OS</span>
+      <span class="topbar-date" id="topbarDate"></span>
+    </div>
     <div class="topbar-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="切換模式">🌙</button>
       <button class="icon-btn" onclick="openDaySettings()" title="當日設定">⚙️</button>
       <button class="icon-btn hi" onclick="saveLog()" title="儲存今日紀錄">💾</button>
     </div>
@@ -226,9 +249,20 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text
   </button>
 </div>
 
+<!-- MOTIVATION MODAL -->
+<div class="motiv-overlay" id="motivOverlay">
+  <div class="motiv-card">
+    <span class="motiv-emoji" id="motivEmoji">💪</span>
+    <div class="motiv-quote" id="motivQuote"></div>
+    <div class="motiv-day" id="motivDay"></div>
+    <button class="motiv-close" onclick="closeMotiv()">我準備好了，開始訓練！</button>
+  </div>
+</div>
+
 <!-- TIMER -->
 <div class="timer-overlay" id="timerOverlay">
   <div class="timer-msg">組間休息</div>
+  <div id="timerNotifHint" style="font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:-10px;cursor:pointer;min-height:16px" onclick="askNotifPermission()"></div>
   <div class="timer-circle">
     <svg width="190" height="190" viewBox="0 0 190 190">
       <circle class="t-bg" cx="95" cy="95" r="82"/>
@@ -443,11 +477,11 @@ const TCOL = {...MCOL, cardio:'var(--cardio)', rest:'var(--rest)'};
 
 // ═══ DEFAULT WEEK ═══
 const DEFAULT_WEEK = [
-  {day:'一',name:'星期一',type:'chest',label:'胸部訓練',exercises:['c1','c4','c8','c9','c10'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
-  {day:'二',name:'星期二',type:'back',label:'背部訓練',exercises:['b1','b2','b3','b4','b5'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
+  {day:'一',name:'星期一',type:'chest',label:'胸部訓練',exercises:[]},
+  {day:'二',name:'星期二',type:'back',label:'背部訓練',exercises:[]},
   {day:'三',name:'星期三',type:'cardio',label:'有氧恢復',exercises:[]},
-  {day:'四',name:'星期四',type:'lower',label:'下肢訓練',exercises:['l1','l10','l3','l4','l5'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
-  {day:'五',name:'星期五',type:'glute',label:'臀部訓練',exercises:['g1','g9','g3','g4','g5'].map(id=>({...EX_DB.find(e=>e.id===id)}))},
+  {day:'四',name:'星期四',type:'lower',label:'下肢訓練',exercises:[]},
+  {day:'五',name:'星期五',type:'glute',label:'臀部訓練',exercises:[]},
   {day:'六',name:'星期六',type:'cardio',label:'有氧訓練',exercises:[]},
   {day:'日',name:'星期日',type:'rest',label:'休息',exercises:[]},
 ];
@@ -772,31 +806,223 @@ function calcStreak(logs){
   return streak;
 }
 
-// ═══ TIMER ═══
+// ═══ TIMER (背景倒數 + 通知) ═══
+let timerEndTime=null; // 絕對結束時間戳記
+
+function askNotifPermission(){
+  if(!('Notification' in window)) return;
+  Notification.requestPermission().then(p=>updateNotifHint());
+}
+function updateNotifHint(){
+  const el=document.getElementById('timerNotifHint');
+  if(!el) return;
+  if(!('Notification' in window)){el.textContent=''; return;}
+  if(Notification.permission==='granted') el.textContent='🔔 休息結束將推播通知';
+  else if(Notification.permission==='denied') el.textContent='🔕 通知已封鎖（請至瀏覽器設定開啟）';
+  else el.textContent='點此開啟推播通知 →';
+}
+
+function requestNotifPermission(){
+  if('Notification' in window && Notification.permission==='default'){
+    Notification.requestPermission();
+  }
+}
+
+function sendRestNotification(sec){
+  if(!('Notification' in window)) return;
+  if(Notification.permission==='granted'){
+    new Notification('💪 休息結束！回來繼續訓練', {
+      body: `${sec} 秒休息完畢，準備下一組！`,
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>',
+      tag: 'workout-rest',
+      requireInteraction: true
+    });
+  }
+}
+
 function startTimer(sec,cb){
+  requestNotifPermission();
   timerTotal=sec; timerRemain=sec; timerPaused=false; timerCallback=cb;
+  timerEndTime=Date.now()+(sec*1000);
   document.getElementById('timerOverlay').classList.add('show');
   document.getElementById('timerPauseBtn').textContent='暫停';
+  updateNotifHint();
   updateTimerUI(); clearInterval(timerInterval);
-  timerInterval=setInterval(tickTimer,1000);
+  timerInterval=setInterval(tickTimer,500);
 }
+
 function tickTimer(){
   if(timerPaused) return;
-  timerRemain--;
+  // 用絕對時間計算，切換 tab 也不會失準
+  const remaining=Math.ceil((timerEndTime-Date.now())/1000);
+  timerRemain=Math.max(0,remaining);
   updateTimerUI();
-  if(timerRemain<=0){ clearInterval(timerInterval); if(navigator.vibrate) navigator.vibrate([200,100,200]); setTimeout(()=>{ document.getElementById('timerOverlay').classList.remove('show'); if(timerCallback)timerCallback(); },600); }
+  if(timerRemain<=0){
+    clearInterval(timerInterval);
+    if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
+    // 如果頁面在背景，發通知
+    if(document.hidden){ sendRestNotification(timerTotal); }
+    setTimeout(()=>{
+      document.getElementById('timerOverlay').classList.remove('show');
+      if(timerCallback) timerCallback();
+    },600);
+  }
 }
+
+// 從背景切回來時，立即重新同步剩餘秒數
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && timerEndTime && !timerPaused){
+    const remaining=Math.ceil((timerEndTime-Date.now())/1000);
+    timerRemain=Math.max(0,remaining);
+    updateTimerUI();
+    if(timerRemain<=0){
+      clearInterval(timerInterval);
+      if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
+      setTimeout(()=>{
+        document.getElementById('timerOverlay').classList.remove('show');
+        if(timerCallback) timerCallback();
+      },400);
+    }
+  }
+});
+
 function updateTimerUI(){
   const circ=515.2, off=circ-(timerRemain/timerTotal)*circ;
   document.getElementById('timerCount').textContent=timerRemain;
   document.getElementById('timerRing').style.strokeDashoffset=off;
   document.getElementById('timerRing').style.stroke=timerRemain<=5?'var(--danger)':timerRemain<=15?'var(--accent2)':'var(--accent)';
 }
-function toggleTimerPause(){ timerPaused=!timerPaused; document.getElementById('timerPauseBtn').textContent=timerPaused?'繼續':'暫停'; }
-function skipTimer(){ clearInterval(timerInterval); document.getElementById('timerOverlay').classList.remove('show'); if(timerCallback)timerCallback(); }
+function toggleTimerPause(){
+  timerPaused=!timerPaused;
+  if(!timerPaused){
+    // 繼續時重設結束時間
+    timerEndTime=Date.now()+(timerRemain*1000);
+  }
+  document.getElementById('timerPauseBtn').textContent=timerPaused?'繼續':'暫停';
+}
+function skipTimer(){
+  clearInterval(timerInterval);
+  timerEndTime=null;
+  document.getElementById('timerOverlay').classList.remove('show');
+  if(timerCallback) timerCallback();
+}
+
+// ═══ THEME ═══
+function toggleTheme(){
+  const isLight=document.body.classList.toggle('light');
+  localStorage.setItem('trainOS_theme', isLight?'light':'dark');
+  document.getElementById('themeBtn').textContent = isLight?'☀️':'🌙';
+}
+function initTheme(){
+  const t=localStorage.getItem('trainOS_theme');
+  if(t==='light'){ document.body.classList.add('light'); document.getElementById('themeBtn').textContent='☀️'; }
+}
+
+// ═══ DATE ═══
+function initDate(){
+  const now=new Date();
+  const wdays=['日','一','二','三','四','五','六'];
+  const m=now.getMonth()+1, d=now.getDate(), w=wdays[now.getDay()];
+  const y=now.getFullYear();
+  document.getElementById('topbarDate').textContent=`${y} / ${String(m).padStart(2,'0')} / ${String(d).padStart(2,'0')}（週${w}）`;
+}
+
+// ═══ MOTIVATION MODAL ═══
+const MOTIV = [
+  {e:'🔥',q:'身體是你唯一不能換掉的家，照顧好它。'},
+  {e:'💪',q:'你今天的努力，是明天的自信。'},
+  {e:'⚡',q:'不是每次都要突破 PR，出現就是勝利。'},
+  {e:'🏆',q:'堅持本身，就是一種才華。'},
+  {e:'🌅',q:'每一滴汗水，都在重塑你的樣子。'},
+  {e:'🎯',q:'目標不會來找你，你要去找它。'},
+  {e:'🧱',q:'體能是一塊磚一塊磚堆出來的。'},
+  {e:'🚀',q:'進步不分大小，動起來就對了。'},
+  {e:'💡',q:'你比你以為的更強。'},
+  {e:'🦁',q:'今天的你，比昨天的你更接近目標。'},
+  {e:'🌊',q:'訓練是最好的解壓閥，讓它流走壓力。'},
+  {e:'🎖️',q:'自律是給自己最好的禮物。'},
+  {e:'🔑',q:'打開健康大門的鑰匙，就是行動。'},
+  {e:'🌱',q:'每一次訓練都是種下的種子，耐心等它發芽。'},
+  {e:'⚙️',q:'身體是一台機器，維護好它，它才能帶你走更遠。'},
+  {e:'🧠',q:'運動不只練身體，也在練意志力。'},
+  {e:'🎵',q:'找到你的節奏，讓訓練成為生活的旋律。'},
+  {e:'🌟',q:'今天完成了，就是贏了今天的自己。'},
+  {e:'🏅',q:'沒有捷徑，只有一組一組做完的紮實。'},
+  {e:'💎',q:'堅持久了，改變就是自然而然的事。'},
+  {e:'🦅',q:'把訓練當飛行，每次都能看到不同風景。'},
+  {e:'🌈',q:'汗水過後的清爽，是最真實的快樂。'},
+  {e:'🏗️',q:'你正在建造一個更好版本的自己。'},
+  {e:'🧩',q:'每一次出現，都是拼圖的一塊。'},
+  {e:'🔥',q:'燃燒脂肪，同時點燃鬥志。'},
+  {e:'💫',q:'身體的變化很慢，但方向是對的。'},
+  {e:'🎯',q:'不需要完美，只需要持續。'},
+  {e:'🛡️',q:'強壯的身體是最好的盔甲。'},
+  {e:'🌙',q:'現在的辛苦，是對未來的投資。'},
+  {e:'⚡',q:'一小時的訓練，是一天的 4%。值得。'},
+  {e:'🐉',q:'每一次都從不想動開始，每一次都能做到。'},
+  {e:'🏄',q:'駕馭疲勞，而不是被它打倒。'},
+  {e:'💥',q:'今天推開的不只是重量，是惰性。'},
+  {e:'🎪',q:'讓訓練成為一件你期待的事。'},
+  {e:'🌿',q:'呼吸、專注、動作——這就是冥想。'},
+  {e:'🔮',q:'三個月後，你會感謝今天的自己。'},
+  {e:'🦾',q:'進健身房，出去時已是不同的人。'},
+  {e:'🌞',q:'每天多一點點，累積起來就是奇蹟。'},
+  {e:'💪',q:'痠痛是進步的回音，是好事。'},
+  {e:'🏋️',q:'重量不說謊，身體更不說謊。'},
+  {e:'🎗️',q:'你為自己選擇了健康，這很了不起。'},
+  {e:'🚂',q:'不要停下來，慢也是在前進。'},
+  {e:'🌺',q:'愛自己，從好好訓練開始。'},
+  {e:'🔑',q:'沒有任何藉口比你的健康更重要。'},
+  {e:'🦋',q:'蛻變需要過程，堅持就是繭。'},
+  {e:'⛰️',q:'山頂的風景留給有腳力的人。'},
+  {e:'🌊',q:'像海浪一樣，一波接著一波，永不止息。'},
+  {e:'🎬',q:'開始才是最難的，後面都是慣性。'},
+  {e:'🧲',q:'強健的身體吸引更多能量與自信。'},
+  {e:'🌠',q:'你在做的事，很多人不敢開始。'},
+  {e:'🔓',q:'解鎖更好的體態，密碼就是今天。'},
+  {e:'🐯',q:'讓身體知道，你是認真的。'},
+  {e:'🎋',q:'柔韌如竹，強韌如鐵，兩者都要。'},
+  {e:'🌍',q:'健康是你能帶著走的最大財富。'},
+  {e:'🔥',q:'今天不退縮，明天更自由。'},
+  {e:'🏆',q:'每一次完賽，你都是自己的冠軍。'},
+  {e:'💎',q:'時間花在哪，成就就在哪。'},
+  {e:'🦊',q:'聰明訓練，用心恢復，持續進步。'},
+  {e:'🌻',q:'向陽而生，向健康而練。'},
+  {e:'⚡',q:'你已經來了——這是今天最重要的一步。'},
+];
+
+function getTodayQuote(){
+  const start=new Date('2024-01-01');
+  const today=new Date();
+  const diff=Math.floor((today-start)/(1000*60*60*24));
+  return MOTIV[diff % MOTIV.length];
+}
+
+function showMotivIfNeeded(){
+  const today=new Date().toDateString();
+  const last=localStorage.getItem('trainOS_motivShown');
+  // 每次開啟都顯示（同一天也顯示）
+  const q=getTodayQuote();
+  const now=new Date();
+  const wdays=['日','一','二','三','四','五','六'];
+  const dateStr=`${now.getFullYear()} / ${String(now.getMonth()+1).padStart(2,'0')} / ${String(now.getDate()).padStart(2,'0')}（週${wdays[now.getDay()]}）`;
+  document.getElementById('motivEmoji').textContent=q.e;
+  document.getElementById('motivQuote').textContent=q.q;
+  document.getElementById('motivDay').textContent=dateStr;
+  document.getElementById('motivOverlay').classList.add('show');
+}
+
+function closeMotiv(){
+  document.getElementById('motivOverlay').classList.remove('show');
+  localStorage.setItem('trainOS_motivShown', new Date().toDateString());
+}
 
 // ═══ INIT ═══
-renderTabs(); renderDay();
+initTheme();
+initDate();
+renderTabs();
+renderDay();
+showMotivIfNeeded();
 </script>
 </body>
 </html>
